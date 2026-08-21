@@ -73,10 +73,6 @@ export function HomeView({
     },
   };
 
-  const getDefaultResponse = (context: string) => {
-    return `Based on the selected context (${context}), Value Sales are up +5.1% vs LY with Unit Sales growing +3.2%. Category Share has improved +0.6pt. The key area of concern is Carbonated Soft Drinks, which is declining -3.1% vs LY for the fourth consecutive week. Sports & Energy is the primary growth driver at +8.4% Value Sales. Average Selling Price is up +1.8%, indicating a positive mix shift toward premium SKUs. Recommended next step: drill into CSD category to identify which brands and SKUs are driving the decline.`;
-  };
-
   const executiveKpis = [
     { id: 'value-sales', title: 'VALUE SALES (YTD)', val: animatedValueSales, change: '+5.1% vs LY', conf: '94% conf' },
     { id: 'unit-sales', title: 'UNIT SALES (YTD)', val: liveKpis.unit_sales || '12.4M', change: '+3.2% vs LY', conf: '88% conf' },

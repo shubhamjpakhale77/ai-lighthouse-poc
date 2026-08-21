@@ -1,11 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  DEFAULT_CATEGORIES,
+import {,
   DEFAULT_IDENTITY,
   DEFAULT_LIVE_KPIS,
-  DEFAULT_PERIODS,
   DEFAULT_PROMPTS,
-  DEFAULT_RETAILERS,
 } from '../constants';
 import { consoleApi, type StatusResponse } from '../services/consoleApi';
 import type { AuthLifecycle, NavigationTab, UserIdentity } from '../types';
@@ -41,14 +38,6 @@ export function useLighthouseShell() {
   const [suggestedPrompts, setSuggestedPrompts] = useState<string[]>(DEFAULT_PROMPTS);
   const [liveKpis] = useState(DEFAULT_LIVE_KPIS);
   const [businessFeed, setBusinessFeed] = useState<string[]>([]);
-
-  // const [selectedMarket, setSelectedMarket] = useState('Total Market');
-  // const [selectedCategory, setSelectedCategory] = useState('All Categories');
-  // const [selectedWeek, setSelectedWeek] = useState('1 w/e 25/07/26');
-
-  // const [retailersList, setRetailersList] = useState<string[]>(DEFAULT_RETAILERS);
-  // const [categoriesList, setCategoriesList] = useState<string[]>(DEFAULT_CATEGORIES);
-  // const [periodsList, setPeriodsList] = useState<string[]>(DEFAULT_PERIODS);
 
   const [retailersList, setRetailersList] = useState<string[]>(['Total Market']);
   const [selectedMarket, setSelectedMarket] = useState<string>('Total Market');
