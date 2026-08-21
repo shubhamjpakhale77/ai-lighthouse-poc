@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import {,
+import {
   DEFAULT_IDENTITY,
   DEFAULT_LIVE_KPIS,
   DEFAULT_PROMPTS,
