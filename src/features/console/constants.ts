@@ -1,6 +1,11 @@
 import type { LiveKpis, UserIdentity } from './types';
 
-export const API_BASE = 'http://localhost:8005';
+//export const API_BASE = 'http://localhost:8005';
+// Relative base: requests go through the Vite dev proxy (see vite.config.ts),
+// which injects the Databricks session cookie server-side. Browsers block
+// scripts from setting the `Cookie` header directly, so absolute cross-origin
+// fetches to the Databricks Apps domain always get a 401.
+export const API_BASE = '';
 
 export const DEFAULT_IDENTITY: UserIdentity = {
   firstName: 'User',

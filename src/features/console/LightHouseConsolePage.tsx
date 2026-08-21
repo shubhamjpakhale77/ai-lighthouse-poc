@@ -76,7 +76,7 @@ export function LightHouseConsolePage() {
             title="Home"
             className={`w-full flex items-center ${isSidebarCollapsed ? 'justify-center px-0' : 'gap-3 px-3'} py-2.5 rounded-xl font-medium transition-all ${
               activeTab === 'home'
-                ? 'bg-blue-600 text-white font-semibold shadow-lg shadow-blue-600/30'
+                ? 'bg-blue-500 text-white font-semibold shadow-lg shadow-blue-600/30'
                 : 'text-slate-300 hover:text-white hover:bg-slate-800/60'
             }`}
           >
@@ -89,7 +89,7 @@ export function LightHouseConsolePage() {
             title="AI Workspace"
             className={`w-full flex items-center ${isSidebarCollapsed ? 'justify-center px-0' : 'gap-3 px-3'} py-2.5 rounded-xl font-medium transition-all ${
               activeTab === 'workspace'
-                ? 'bg-blue-600 text-white font-semibold shadow-lg shadow-blue-600/30'
+                ? 'bg-blue-500 text-white font-semibold shadow-lg shadow-blue-600/30'
                 : 'text-slate-300 hover:text-white hover:bg-slate-800/60'
             }`}
           >
@@ -102,7 +102,7 @@ export function LightHouseConsolePage() {
           <div className="p-3">
             <div className={`flex items-center ${isSidebarCollapsed ? 'justify-center' : 'justify-between'}`}>
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-8 h-8 rounded-full bg-blue-600 text-white font-bold text-xs flex items-center justify-center shadow shrink-0">
+                <div className="w-8 h-8 rounded-full bg-blue-500 text-white font-bold text-xs flex items-center justify-center shadow shrink-0">
                   {identity.initials}
                 </div>
                 {!isSidebarCollapsed && (
@@ -159,9 +159,9 @@ export function LightHouseConsolePage() {
                 onChange={(e) => applyMarket(e.target.value)}
                 className="appearance-none px-3 py-1 bg-blue-50 text-blue-600 font-bold text-xs rounded-lg border border-blue-200 outline-none cursor-pointer hover:bg-blue-100 transition-all shadow-2xs"
               >
-                {retailersList.map((r, i) => (
-                  <option key={i} value={r}>
-                    {r}
+                {retailersList.map((retailer, index) => (
+                  <option key={`${retailer}-${index}`} value={retailer}>
+                    {retailer}
                   </option>
                 ))}
               </select>
@@ -216,7 +216,7 @@ export function LightHouseConsolePage() {
               <span>Copilot</span>
             </button>
 
-            <div className="w-7 h-7 rounded-full bg-blue-600 text-white font-bold text-xs flex items-center justify-center shadow-xs">{identity.initials}</div>
+            <div className="w-7 h-7 rounded-full bg-blue-500 text-white font-bold text-xs flex items-center justify-center shadow-xs">{identity.initials}</div>
           </div>
         </header>
 

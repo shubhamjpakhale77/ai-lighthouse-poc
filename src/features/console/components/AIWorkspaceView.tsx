@@ -69,7 +69,13 @@ export function AIWorkspaceView({
     const userMsg: WorkspaceMessage = { id: Date.now(), sender: userFirstName, text, time: timeNow };
 
     setMessages((prev) => [...prev, userMsg]);
-    setUserHistory((prev) => [{ id: Date.now(), title: `${text.slice(0, 26)}...`, time: 'Just now', sub: text }, ...prev]);
+    
+    // Dynamically update user conversation history
+    setUserHistory((prev) => [
+      { id: Date.now(), title: text.length > 28 ? `${text.slice(0, 28)}...` : text, time: 'Just now', sub: text },
+      ...prev,
+    ]);
+    
     setQueryInput('');
     setIsLoading(true);
 
@@ -97,8 +103,7 @@ export function AIWorkspaceView({
         };
         setMessages((prev) => [...prev, mockAiMsg]);
         setIsLoading(false);
-      }, 600);
-      return;
+      }, 500);
     } finally {
       setIsLoading(false);
     }
@@ -115,7 +120,7 @@ export function AIWorkspaceView({
 
   const handleExportResponse = (msg: WorkspaceMessage) => {
     const blob = new Blob([
-      `DATABRICKS GENIE AI REPORT\nQuestion: ${msg.prompt_question}\nResponse:\n${msg.text}`,
+      `DATABRICKS GENIE AI REPORT\nQuestion: ${msg.prompt_question || 'Analysis'}\nResponse:\n${msg.text}`,
     ], { type: 'text/markdown' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -127,20 +132,23 @@ export function AIWorkspaceView({
   };
 
   return (
-    <div className="relative h-[calc(100vh-3.5rem)] flex flex-col bg-slate-100">
+    <div className="relative h-[calc(100vh-3.5rem)] flex flex-col bg-slate-50 text-slate-800">
       {toastMessage && (
-        <div className="fixed top-16 right-6 z-50 bg-slate-900 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-xl border border-slate-700 flex items-center gap-2 animate-bounce">
-          <CheckCircle className="w-4 h-4 text-emerald-400" />
+        <div className="fixed top-16 right-6 z-50 bg-slate-900 text-white text-xs font-medium px-3.5 py-2 rounded-xl shadow-xl border border-slate-700 flex items-center gap-2 animate-fadeIn">
+          <CheckCircle className="w-3.5 h-3.5 text-emerald-400" />
           <span>{toastMessage}</span>
         </div>
       )}
 
       <div className="grid grid-cols-12 gap-0 h-full bg-white overflow-hidden">
-        <aside className="col-span-3 bg-slate-50/60 border-r border-slate-200 flex flex-col justify-between p-4 overflow-y-auto custom-scrollbar">
-          <div className="space-y-6">
+        {/* Left Analytical Tools Sidebar */}
+        <aside className="col-span-3 bg-slate-50/40 border-r border-slate-200/80 flex flex-col justify-between p-3.5 overflow-y-auto custom-scrollbar">
+          <div className="space-y-5">
             <div>
-              <span className="text-[10px] font-extrabold uppercase text-slate-400 tracking-wider block mb-3">ANALYTICAL TOOLS</span>
-              <div className="space-y-1">
+              <span className="text-[10px] font-bold uppercase text-slate-400 tracking-wider block mb-2.5">
+                ANALYTICAL TOOLS
+              </span>
+              <div className="space-y-0.5">
                 {[
                   { title: 'Executive Summary', desc: 'AI weekly business summary', icon: BarChart3 },
                   { title: 'Weekly Performance', desc: 'WoW and CY vs LY analysis', icon: TrendingUp },
@@ -154,14 +162,14 @@ export function AIWorkspaceView({
                     <button
                       key={tool.title}
                       onClick={() => handleSendMessage(`Perform ${tool.title}`, tool.title)}
-                      className={`w-full text-left p-2.5 rounded-xl transition-all group flex items-start gap-3 cursor-pointer ${
-                        isActive ? 'bg-blue-600 text-white shadow-md shadow-blue-600/20' : 'hover:bg-slate-100 text-slate-700'
+                      className={`w-full text-left p-2 rounded-lg transition-all flex items-start gap-2.5 cursor-pointer ${
+                        isActive ? 'bg-slate-200/60 text-slate-900 font-semibold' : 'hover:bg-slate-100/70 text-slate-600'
                       }`}
                     >
-                      <tool.icon className={`w-4 h-4 shrink-0 mt-0.5 ${isActive ? 'text-white' : 'text-slate-500 group-hover:text-blue-600'}`} />
+                      <tool.icon className={`w-3.5 h-3.5 shrink-0 mt-0.5 ${isActive ? 'text-slate-900' : 'text-slate-400'}`} />
                       <div>
-                        <p className={`text-xs font-bold ${isActive ? 'text-white' : 'text-slate-800 group-hover:text-blue-600'}`}>{tool.title}</p>
-                        <p className={`text-[10px] leading-snug mt-0.5 ${isActive ? 'text-blue-100' : 'text-slate-400'}`}>{tool.desc}</p>
+                        <p className="text-xs leading-tight">{tool.title}</p>
+                        <p className="text-[10px] text-slate-400 leading-tight mt-0.5">{tool.desc}</p>
                       </div>
                     </button>
                   );
@@ -169,162 +177,148 @@ export function AIWorkspaceView({
               </div>
             </div>
 
-            <div className="pt-3 border-t border-slate-200/80">
-              <span className="text-[10px] font-extrabold uppercase text-slate-400 tracking-wider block mb-2">EXPORT</span>
-              <div className="space-y-1 text-xs font-medium text-slate-700">
-                <button
-                  onClick={() => showToast('Exporting Executive Brief...')}
-                  className="w-full text-left p-2 hover:bg-slate-100 rounded-lg flex items-center justify-between cursor-pointer"
-                >
-                  <span className="flex items-center gap-2">
-                    <Download className="w-3.5 h-3.5 text-slate-400" /> Executive Brief
-                  </span>
-                </button>
-                <button
-                  onClick={() => showToast('Exporting Weekly Report...')}
-                  className="w-full text-left p-2 hover:bg-slate-100 rounded-lg flex items-center justify-between cursor-pointer"
-                >
-                  <span className="flex items-center gap-2">
-                    <Download className="w-3.5 h-3.5 text-slate-400" /> Weekly Report
-                  </span>
-                </button>
-                <button
-                  onClick={() => showToast('Exporting CY vs LY Table...')}
-                  className="w-full text-left p-2 hover:bg-slate-100 rounded-lg flex items-center justify-between cursor-pointer"
-                >
-                  <span className="flex items-center gap-2">
-                    <Download className="w-3.5 h-3.5 text-slate-400" /> CY vs LY Table
-                  </span>
-                </button>
+            <div className="pt-3 border-t border-slate-200/60">
+              <span className="text-[10px] font-bold uppercase text-slate-400 tracking-wider block mb-1.5">
+                EXPORT
+              </span>
+              <div className="space-y-1 text-xs text-slate-600">
+                {['Executive Brief', 'Weekly Report', 'CY vs LY Table'].map((exp) => (
+                  <button
+                    key={exp}
+                    onClick={() => showToast(`Exporting ${exp}...`)}
+                    className="w-full text-left py-1.5 px-2 hover:bg-slate-100/80 rounded-md flex items-center gap-2 cursor-pointer transition-colors"
+                  >
+                    <Download className="w-3.5 h-3.5 text-slate-400" />
+                    <span className="text-xs">{exp}</span>
+                  </button>
+                ))}
               </div>
             </div>
           </div>
         </aside>
 
-        <section className="col-span-6 bg-slate-50/30 flex flex-col justify-between h-full border-r border-slate-200 relative overflow-hidden">
-          <div className="h-14 px-5 bg-white border-b border-slate-200 flex items-center justify-between shrink-0">
+        {/* Center Main Workspace */}
+        <section className="col-span-6 bg-slate-50/20 flex flex-col justify-between h-full border-r border-slate-200/80 relative overflow-hidden">
+          {/* Workspace Header */}
+          <div className="h-12 px-4 bg-white border-b border-slate-200/80 flex items-center justify-between shrink-0">
             <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-              <h3 className="text-sm font-extrabold text-slate-900">Genie AI Workspace</h3>
-              <span className="text-[11px] text-slate-400 font-medium ml-2">
+              <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+              <h3 className="text-xs font-semibold text-slate-900">Genie AI Workspace</h3>
+              <span className="text-[11px] text-slate-400 ml-1">
                 Context: {selectedMarket} · {selectedCategory} · {selectedWeek} · vs LY W22 2024
               </span>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5">
               <button
                 onClick={() => {
                   setMessages([messages[0]]);
                   showToast('Started new conversation');
                 }}
-                className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl border border-slate-200 transition-colors cursor-pointer"
+                className="px-2.5 py-1 bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-medium rounded-md border border-slate-200 transition-colors cursor-pointer"
               >
                 New Chat
               </button>
               <button
                 onClick={() => {
                   navigator.clipboard.writeText(window.location.href);
-                  showToast('Conversation link copied to clipboard!');
+                  showToast('Conversation link copied!');
                 }}
-                className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl border border-slate-200 flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="px-2.5 py-1 bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-medium rounded-md border border-slate-200 flex items-center gap-1 transition-colors cursor-pointer"
               >
-                <Share2 className="w-3.5 h-3.5" /> Share
+                <Share2 className="w-3 h-3 text-slate-500" /> Share
               </button>
             </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-5 space-y-4 custom-scrollbar">
+          {/* Chat Stream Area */}
+          <div className="flex-1 overflow-y-auto p-4 space-y-4 custom-scrollbar">
             {messages.map((msg) => (
-              <div key={msg.id} className={`flex items-start gap-3 ${msg.sender !== 'Genie' ? 'flex-row-reverse' : ''}`}>
+              <div key={msg.id} className={`flex items-start gap-2.5 ${msg.sender !== 'Genie' ? 'flex-row-reverse' : ''}`}>
                 <div
-                  className={`w-8 h-8 rounded-full flex items-center justify-center text-white shrink-0 shadow-xs text-xs font-extrabold ${
+                  className={`w-7 h-7 rounded-full flex items-center justify-center text-white shrink-0 text-[11px] font-semibold ${
                     msg.sender === 'Genie' ? 'bg-purple-600' : 'bg-blue-600'
                   }`}
                 >
-                  {msg.sender === 'Genie' ? <Sparkles className="w-4 h-4" /> : userInitials}
+                  {msg.sender === 'Genie' ? <Sparkles className="w-3.5 h-3.5" /> : userInitials}
                 </div>
 
                 <div
-                  className={`max-w-xl p-4 rounded-2xl text-xs leading-relaxed space-y-3 ${
-                    msg.sender === 'Genie' ? 'bg-white border border-slate-200 text-slate-800 shadow-2xs' : 'bg-blue-600 text-white font-medium shadow-sm'
+                  className={`max-w-[85%] p-3.5 rounded-2xl text-xs leading-relaxed space-y-2.5 ${
+                    msg.sender === 'Genie'
+                      ? 'bg-white border border-slate-200/80 text-slate-800 shadow-2xs'
+                      : 'bg-blue-600 text-white font-normal'
                   }`}
                 >
-                  <p className="font-medium whitespace-pre-line">{msg.text}</p>
+                  <p className="whitespace-pre-line">{msg.text}</p>
 
                   {msg.sender === 'Genie' && (
-                    <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
-                      <button
-                        onClick={() => handleSendMessage(msg.prompt_question || msg.text, 'Drill deeper')}
-                        className="px-3 py-1 bg-slate-50 hover:bg-slate-100 text-slate-700 text-[11px] font-bold rounded-lg border border-slate-200 transition-colors cursor-pointer"
-                      >
-                        Drill deeper
-                      </button>
-                      <button
-                        onClick={() => handleSaveInsight(msg)}
-                        className="px-3 py-1 bg-slate-50 hover:bg-slate-100 text-slate-700 text-[11px] font-bold rounded-lg border border-slate-200 transition-colors cursor-pointer"
-                      >
-                        Save insight
-                      </button>
-                      <button
-                        onClick={() => handleExportResponse(msg)}
-                        className="px-3 py-1 bg-slate-50 hover:bg-slate-100 text-slate-700 text-[11px] font-bold rounded-lg border border-slate-200 transition-colors cursor-pointer"
-                      >
-                        Export
-                      </button>
-                      <button
-                        onClick={() => showToast('Added to Executive Brief!')}
-                        className="px-3 py-1 bg-slate-50 hover:bg-slate-100 text-slate-700 text-[11px] font-bold rounded-lg border border-slate-200 transition-colors cursor-pointer"
-                      >
-                        Add to brief
-                      </button>
+                    <div className="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-slate-100">
+                      {[
+                        { label: 'Drill deeper', action: () => handleSendMessage(msg.prompt_question || msg.text, 'Drill deeper') },
+                        { label: 'Save insight', action: () => handleSaveInsight(msg) },
+                        { label: 'Export', action: () => handleExportResponse(msg) },
+                        { label: 'Add to brief', action: () => showToast('Added to Executive Brief!') },
+                      ].map((btn) => (
+                        <button
+                          key={btn.label}
+                          onClick={btn.action}
+                          className="px-2.5 py-1 bg-slate-100/80 hover:bg-slate-200/80 text-slate-700 text-[11px] font-medium rounded-md transition-colors cursor-pointer"
+                        >
+                          {btn.label}
+                        </button>
+                      ))}
                     </div>
                   )}
 
-                  <span className={`block text-[9px] text-right ${msg.sender === 'Genie' ? 'text-slate-400' : 'text-blue-100'}`}>{msg.time}</span>
+                  <span className={`block text-[9px] text-right ${msg.sender === 'Genie' ? 'text-slate-400' : 'text-blue-100'}`}>
+                    {msg.time}
+                  </span>
                 </div>
               </div>
             ))}
 
             {isLoading && (
-              <div className="flex items-center gap-2 text-xs text-purple-700 p-3 bg-purple-50 rounded-2xl border border-purple-100 animate-pulse">
-                <Loader2 className="w-4 h-4 animate-spin text-purple-600" />
+              <div className="flex items-center gap-2 text-xs text-purple-700 p-2.5 bg-purple-50/60 rounded-xl border border-purple-100 animate-pulse">
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-purple-600" />
                 <span>Genie is analyzing sales data...</span>
               </div>
             )}
             <div ref={chatScrollRef} />
           </div>
 
-          <div className="p-4 bg-white border-t border-slate-200 space-y-3 shrink-0">
+          {/* Prompt Bar Input */}
+          <div className="p-3 bg-white border-t border-slate-200/80 space-y-2 shrink-0">
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 handleSendMessage();
               }}
-              className="relative flex items-center rounded-2xl bg-slate-50 border border-slate-200 p-1.5 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-100 transition-all"
+              className="relative flex items-center rounded-xl bg-slate-50 border border-slate-200/80 p-1 focus-within:border-blue-500 focus-within:ring-1 focus-within:ring-blue-200 transition-all"
             >
-              <Sparkles className="w-4 h-4 text-purple-600 ml-2.5 shrink-0" />
+              <Sparkles className="w-3.5 h-3.5 text-purple-600 ml-2 shrink-0" />
               <input
                 type="text"
                 value={queryInput}
                 onChange={(e) => setQueryInput(e.target.value)}
                 placeholder="Ask about sales, categories, brands, SKUs, CY vs LY..."
-                className="w-full bg-transparent px-3 py-2 text-xs text-slate-800 placeholder-slate-400 outline-none font-medium"
+                className="w-full bg-transparent px-2.5 py-1.5 text-xs text-slate-800 placeholder-slate-400 outline-none"
               />
-              <div className="flex items-center gap-1.5 shrink-0 pr-1">
-                <button type="button" aria-label="Microphone" className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg">
-                  <Mic className="w-4 h-4" />
+              <div className="flex items-center gap-1 shrink-0 pr-0.5">
+                <button type="button" aria-label="Microphone" className="p-1 text-slate-400 hover:text-slate-600 rounded-lg">
+                  <Mic className="w-3.5 h-3.5" />
                 </button>
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="w-8 h-8 bg-blue-600 hover:bg-blue-700 text-white rounded-xl flex items-center justify-center shrink-0 disabled:opacity-50 transition-colors cursor-pointer shadow-xs"
+                  className="w-7 h-7 bg-blue-600 hover:bg-blue-700 text-white rounded-lg flex items-center justify-center shrink-0 disabled:opacity-50 transition-colors cursor-pointer"
                 >
-                  <Zap className="w-4 h-4 fill-current" />
+                  <Zap className="w-3.5 h-3.5 fill-current" />
                 </button>
               </div>
             </form>
 
-            <div className="flex flex-wrap gap-2 pt-0.5">
+            <div className="flex flex-wrap gap-1.5 pt-0.5">
               {[
                 'Explain the decline in Unit Sales for the last four weeks.',
                 'Summarise Category Performance for the selected market.',
@@ -334,7 +328,7 @@ export function AIWorkspaceView({
                 <button
                   key={cIdx}
                   onClick={() => handleSendMessage(chip)}
-                  className="text-[11px] bg-slate-50 hover:bg-slate-100 text-slate-600 hover:text-slate-900 px-3 py-1.5 rounded-full border border-slate-200 transition-all text-left cursor-pointer font-medium"
+                  className="text-[10px] bg-slate-50 hover:bg-slate-100 text-slate-600 hover:text-slate-900 px-2.5 py-1 rounded-full border border-slate-200/80 transition-all text-left cursor-pointer"
                 >
                   {chip}
                 </button>
@@ -343,37 +337,28 @@ export function AIWorkspaceView({
           </div>
         </section>
 
-        <aside className="col-span-3 bg-white flex flex-col justify-between p-4 overflow-y-auto custom-scrollbar">
-          <div className="space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-2 text-xs font-bold">
-              <button
-                onClick={() => setActiveRightTab('workflows')}
-                className={`pb-2 border-b-2 transition-all ${
-                  activeRightTab === 'workflows' ? 'text-blue-600 border-blue-600 font-extrabold' : 'border-transparent text-slate-400 hover:text-slate-700'
-                }`}
-              >
-                Workflows
-              </button>
-              <button
-                onClick={() => setActiveRightTab('history')}
-                className={`pb-2 border-b-2 transition-all ${
-                  activeRightTab === 'history' ? 'text-blue-600 border-blue-600 font-extrabold' : 'border-transparent text-slate-400 hover:text-slate-700'
-                }`}
-              >
-                History
-              </button>
-              <button
-                onClick={() => setActiveRightTab('saved')}
-                className={`pb-2 border-b-2 transition-all ${
-                  activeRightTab === 'saved' ? 'text-blue-600 border-blue-600 font-extrabold' : 'border-transparent text-slate-400 hover:text-slate-700'
-                }`}
-              >
-                Saved
-              </button>
+        {/* Right Workflows / History / Saved Right Sidebar */}
+        <aside className="col-span-3 bg-white flex flex-col justify-between p-3.5 overflow-y-auto custom-scrollbar">
+          <div className="space-y-3">
+            <div className="flex items-center gap-4 border-b border-slate-100 pb-2 text-xs font-semibold">
+              {(['workflows', 'history', 'saved'] as const).map((tab) => (
+                <button
+                  key={tab}
+                  onClick={() => setActiveRightTab(tab)}
+                  className={`pb-1.5 capitalize border-b-2 transition-all cursor-pointer ${
+                    activeRightTab === tab
+                      ? 'text-blue-600 border-blue-600 font-bold'
+                      : 'border-transparent text-slate-400 hover:text-slate-700'
+                  }`}
+                >
+                  {tab}
+                </button>
+              ))}
             </div>
 
+            {/* Workflows Tab */}
             {activeRightTab === 'workflows' && (
-              <div className="space-y-1">
+              <div className="space-y-0.5">
                 {[
                   { title: 'Weekly Summary', desc: 'Generate a weekly sales performance summary' },
                   { title: 'CY vs LY', desc: 'Compare Current Year vs Last Year metrics' },
@@ -387,25 +372,26 @@ export function AIWorkspaceView({
                   <button
                     key={idx}
                     onClick={() => handleSendMessage(`Run workflow: ${wf.title}`)}
-                    className="w-full text-left p-2.5 rounded-xl hover:bg-slate-50 border border-transparent hover:border-slate-200 transition-all cursor-pointer group"
+                    className="w-full text-left p-2 rounded-lg hover:bg-slate-50 transition-all cursor-pointer group"
                   >
-                    <p className="text-xs font-bold text-slate-800 group-hover:text-blue-600 transition-colors">{wf.title}</p>
-                    <p className="text-[10px] text-slate-400 truncate leading-snug mt-0.5">{wf.desc}</p>
+                    <p className="text-xs font-semibold text-slate-800 group-hover:text-blue-600 transition-colors">{wf.title}</p>
+                    <p className="text-[10px] text-slate-400 truncate mt-0.5">{wf.desc}</p>
                   </button>
                 ))}
               </div>
             )}
 
+            {/* History Tab */}
             {activeRightTab === 'history' && (
-              <div className="space-y-1.5">
+              <div className="space-y-1">
                 {userHistory.map((item) => (
                   <button
                     key={item.id}
                     onClick={() => handleSendMessage(item.sub)}
-                    className="w-full text-left p-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200/80 transition-all cursor-pointer space-y-0.5"
+                    className="w-full text-left p-2 rounded-lg bg-slate-50/70 hover:bg-slate-100/80 border border-slate-200/60 transition-all cursor-pointer space-y-0.5"
                   >
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-slate-900 truncate">{item.title}</span>
+                      <span className="text-xs font-semibold text-slate-900 truncate">{item.title}</span>
                       <span className="text-[10px] text-slate-400">{item.time}</span>
                     </div>
                     <p className="text-[10px] text-slate-500 truncate">{item.sub}</p>
@@ -414,21 +400,34 @@ export function AIWorkspaceView({
               </div>
             )}
 
+            {/* Saved Tab */}
             {activeRightTab === 'saved' && (
               <div className="space-y-2">
                 {savedInsights.length === 0 ? (
-                  <p className="text-xs text-slate-400 italic text-center py-6">No saved insights yet. Click \"Save insight\" on any response.</p>
+                  <p className="text-xs text-slate-400 italic text-center py-6">
+                    No saved insights yet. Click "Save insight" on any AI response.
+                  </p>
                 ) : (
                   savedInsights.map((insight) => (
-                    <div key={insight.id} className="p-3 rounded-xl bg-purple-50/70 border border-purple-100 space-y-1">
+                    <div key={insight.id} className="p-2.5 rounded-xl bg-purple-50/70 border border-purple-100 space-y-1">
                       <div className="flex items-center justify-between">
-                        <span className="text-[9px] font-bold text-purple-700 uppercase bg-purple-100 px-1.5 py-0.5 rounded">SAVED</span>
-                        <button onClick={() => handleExportResponse(insight)} className="text-slate-400 hover:text-slate-700">
+                        <span className="text-[9px] font-bold text-purple-700 uppercase bg-purple-100/80 px-1.5 py-0.5 rounded">
+                          SAVED INSIGHT
+                        </span>
+                        <button
+                          onClick={() => handleExportResponse(insight)}
+                          className="text-slate-400 hover:text-slate-700 cursor-pointer"
+                          title="Export Markdown"
+                        >
                           <Download className="w-3 h-3" />
                         </button>
                       </div>
-                      <p className="text-xs font-bold text-slate-900">{insight.prompt_question || 'Saved Analysis'}</p>
-                      <p className="text-[10px] text-slate-600 line-clamp-2">{insight.text}</p>
+                      <p className="text-xs font-semibold text-slate-900 leading-snug">
+                        {insight.prompt_question || 'Saved Analysis'}
+                      </p>
+                      <p className="text-[10px] text-slate-600 line-clamp-3 leading-relaxed">
+                        {insight.text}
+                      </p>
                     </div>
                   ))
                 )}

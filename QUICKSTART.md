@@ -34,7 +34,7 @@ cd ..
 # Install dependencies
 npm install
 
-# Start dev server on port 5173
+# Start dev server on port 5173/ 5174 based on port availability
 npm run dev
 ```
 

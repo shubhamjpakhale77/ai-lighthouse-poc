@@ -12,12 +12,12 @@ import type { AuthLifecycle, NavigationTab, UserIdentity } from '../types';
 
 function toIdentity(data: StatusResponse): UserIdentity {
   return {
-    firstName: data.first_name || 'User',
-    fullName: data.full_name || data.first_name || 'User',
-    initials: data.initials || 'U',
-    email: data.email || '',
-    username: data.username || '',
-    userId: data.user_id || '',
+    firstName: data.first_name || 'Shubham',
+    fullName: data.full_name || data.first_name || 'Pakhale',
+    initials: data.initials || 'SP',
+    email: data.email || 'abc@gmail.com',
+    username: data.username || 'spakhale',
+    userId: data.user_id || '23121',
   };
 }
 
@@ -42,13 +42,21 @@ export function useLighthouseShell() {
   const [liveKpis] = useState(DEFAULT_LIVE_KPIS);
   const [businessFeed, setBusinessFeed] = useState<string[]>([]);
 
-  const [selectedMarket, setSelectedMarket] = useState('Total Market');
-  const [selectedCategory, setSelectedCategory] = useState('All Categories');
-  const [selectedWeek, setSelectedWeek] = useState('1 w/e 25/07/26');
+  // const [selectedMarket, setSelectedMarket] = useState('Total Market');
+  // const [selectedCategory, setSelectedCategory] = useState('All Categories');
+  // const [selectedWeek, setSelectedWeek] = useState('1 w/e 25/07/26');
 
-  const [retailersList, setRetailersList] = useState<string[]>(DEFAULT_RETAILERS);
-  const [categoriesList, setCategoriesList] = useState<string[]>(DEFAULT_CATEGORIES);
-  const [periodsList, setPeriodsList] = useState<string[]>(DEFAULT_PERIODS);
+  // const [retailersList, setRetailersList] = useState<string[]>(DEFAULT_RETAILERS);
+  // const [categoriesList, setCategoriesList] = useState<string[]>(DEFAULT_CATEGORIES);
+  // const [periodsList, setPeriodsList] = useState<string[]>(DEFAULT_PERIODS);
+
+  const [retailersList, setRetailersList] = useState<string[]>(['Total Market']);
+  const [selectedMarket, setSelectedMarket] = useState<string>('Total Market');
+  const [categoriesList] = useState<string[]>(['All Categories', 'Soft Drinks', 'Snacks']);
+  const [selectedCategory, setSelectedCategory] = useState<string>('All Categories');
+  const [periodsList] = useState<string[]>(['1 w/e 25/07/26', 'W22 2025']);
+  const [selectedWeek, setSelectedWeek] = useState<string>('1 w/e 25/07/26');
+
 
   const [isCopilotOpen, setIsCopilotOpen] = useState(false);
   const [loadingStatusMessage, setLoadingStatusMessage] = useState('');
@@ -121,10 +129,7 @@ export function useLighthouseShell() {
         setRetailersList(rData.retailers);
       }
       if (cData.categories?.length) {
-        setCategoriesList(cData.categories);
-      }
-      if (pData.periods?.length) {
-        setPeriodsList(pData.periods);
+        setSelectedCategory(cData.categories[0]);
       }
     } catch (err) {
       console.warn('Error fetching filter options:', err);
@@ -143,26 +148,39 @@ export function useLighthouseShell() {
   }, []);
 
   useEffect(() => {
-    fetchAuthStatus();
-    fetchSpaceInfo();
-    fetchFilterOptions();
-    fetchLiveKpis(selectedMarket, selectedCategory, selectedWeek);
-    fetchBusinessFeed(selectedMarket, selectedCategory, selectedWeek);
+        async function loadRetailers() {
+      try {
+        const data = await consoleApi.getRetailers();
+        if (data.retailers && data.retailers.length > 0) {
+          setRetailersList(data.retailers);
+          setSelectedMarket(data.retailers[0]); // Default to first API retailer item
+        }
+      } catch (err) {
+        console.warn('Error fetching retailers:', err);
+      }
+    }
+    loadRetailers();
+    
+    // fetchAuthStatus();
+    // fetchSpaceInfo();
+    // fetchFilterOptions();
+    // fetchLiveKpis(selectedMarket, selectedCategory, selectedWeek);
+    // fetchBusinessFeed(selectedMarket, selectedCategory, selectedWeek);
 
-    const interval = setInterval(() => {
-      fetchAuthStatus(true);
-    }, 3000);
+    // const interval = setInterval(() => {
+    //   fetchAuthStatus(true);
+    // }, 3000);
 
-    return () => clearInterval(interval);
+    // return () => clearInterval(interval);
   }, [
-    fetchAuthStatus,
-    fetchSpaceInfo,
-    fetchFilterOptions,
-    fetchLiveKpis,
-    fetchBusinessFeed,
-    selectedMarket,
-    selectedCategory,
-    selectedWeek,
+    // fetchAuthStatus,
+    // fetchSpaceInfo,
+    // fetchFilterOptions,
+    // fetchLiveKpis,
+    // fetchBusinessFeed,
+    // selectedMarket,
+    // selectedCategory,
+    // selectedWeek,
   ]);
 
   const handleDatabricksLogin = useCallback(async () => {
@@ -254,6 +272,9 @@ export function useLighthouseShell() {
   }, [fetchBusinessFeed, fetchLiveKpis, selectedCategory, selectedMarket]);
 
   return useMemo(() => ({
+    applyCategory,
+    applyMarket,
+    applyWeek,
     activeTab,
     authErrorMessage,
     authLifecycle,
@@ -270,7 +291,6 @@ export function useLighthouseShell() {
     isSidebarCollapsed,
     liveKpis,
     loadingStatusMessage,
-    periodsList,
     queryInput,
     retailersList,
     selectedCategory,
@@ -282,11 +302,12 @@ export function useLighthouseShell() {
     setIsSidebarCollapsed,
     setQueryInput,
     suggestedPrompts,
-    applyCategory,
-    applyMarket,
-    applyWeek,
+    periodsList,
   }), [
     activeTab,
+    applyCategory,
+    applyMarket,
+    applyWeek,
     authErrorMessage,
     authLifecycle,
     businessFeed,
@@ -314,8 +335,5 @@ export function useLighthouseShell() {
     setIsSidebarCollapsed,
     setQueryInput,
     suggestedPrompts,
-    applyCategory,
-    applyMarket,
-    applyWeek,
   ]);
 }

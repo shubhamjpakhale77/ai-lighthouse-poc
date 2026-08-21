@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { AlertTriangle, History, Mic, Sparkles, Zap } from 'lucide-react';
+import { AlertTriangle, History, Mic, Sparkles, Send } from 'lucide-react';
 import { DashboardHeaderSummary } from './DashboardHeaderSummary';
 import type { HomeViewProps } from '../types';
+import { useHomeAnalytics, useCountUp } from '../hooks/useHomeAnalytics';
+import { KpiCard } from './KpiCard';
 
 export function HomeView({
   queryInput,
@@ -14,8 +16,35 @@ export function HomeView({
   selectedWeek,
   userFirstName,
 }: HomeViewProps) {
-  const [expandedKpiId, setExpandedKpiId] = useState<string | null>(null);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
+  // State changed to string[] to allow multiple cards to remain expanded simultaneously
+  const [expandedKpiIds, setExpandedKpiIds] = useState<string[]>([]);
+
+  // Toggle handler to add or remove card IDs independently
+  const handleToggleCard = (id: string) => {
+    setExpandedKpiIds((prev) =>
+      prev.includes(id) ? prev.filter((cardId) => cardId !== id) : [...prev, id]
+    );
+  };
+
+    // Custom hook containing all API, state, and animation logic
+  const {
+    isLoading,
+    activeAnswer,
+    displayedText,
+    isTyping,
+    handleAskGenie,
+    handlePromptClick,
+  } = useHomeAnalytics(
+    queryInput,
+    setQueryInput,
+    selectedMarket,
+    selectedCategory,
+    selectedWeek
+  );
+
+    // Animated Sales Count Up Value
+  const animatedValueSales = useCountUp(liveKpis.value_sales || '£48.7M', 1200);
 
   const kpiDetailsMap: Record<string, { summary: string; confidence: string }> = {
     'value-sales': {
@@ -44,8 +73,12 @@ export function HomeView({
     },
   };
 
+  const getDefaultResponse = (context: string) => {
+    return `Based on the selected context (${context}), Value Sales are up +5.1% vs LY with Unit Sales growing +3.2%. Category Share has improved +0.6pt. The key area of concern is Carbonated Soft Drinks, which is declining -3.1% vs LY for the fourth consecutive week. Sports & Energy is the primary growth driver at +8.4% Value Sales. Average Selling Price is up +1.8%, indicating a positive mix shift toward premium SKUs. Recommended next step: drill into CSD category to identify which brands and SKUs are driving the decline.`;
+  };
+
   const executiveKpis = [
-    { id: 'value-sales', title: 'VALUE SALES (YTD)', val: liveKpis.value_sales || '£48.7M', change: '+5.1% vs LY', conf: '94% conf' },
+    { id: 'value-sales', title: 'VALUE SALES (YTD)', val: animatedValueSales, change: '+5.1% vs LY', conf: '94% conf' },
     { id: 'unit-sales', title: 'UNIT SALES (YTD)', val: liveKpis.unit_sales || '12.4M', change: '+3.2% vs LY', conf: '88% conf' },
     { id: 'avg-price', title: 'AVG SELLING PRICE', val: liveKpis.avg_price || '£3.93', change: '+1.8% vs LY', conf: '91% conf' },
     { id: 'category-share', title: 'CATEGORY SHARE', val: liveKpis.category_share || '28.4%', change: '+0.6pt vs LY', conf: '89% conf' },
@@ -60,22 +93,23 @@ export function HomeView({
           userFirstName={userFirstName || 'Sarah'}
           selectedWeek={selectedWeek}
           kpiData={{
-            valueSalesYtd: { value: liveKpis.value_sales || '£48.7M', growth: '+5.1% vs LY', isPositive: true },
+            valueSalesYtd: { value: animatedValueSales, growth: '+5.1% vs LY', isPositive: true },
             unitSalesYtd: { value: liveKpis.unit_sales || '12.4M', growth: '+3.2% vs LY', isPositive: true },
             categoryShareYtd: { value: liveKpis.category_share || '28.4%', growth: '+0.6pt vs LY', isPositive: true },
             avgSellingPriceYtd: { value: liveKpis.avg_price || '£3.93', growth: '+1.8% vs LY', isPositive: true },
           }}
         />
 
-        <div className="mt-6 space-y-3">
-          <div className="relative flex items-center rounded-2xl bg-white border border-slate-200/90 p-1.5 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-100 transition-all shadow-2xs">
-            <div className="w-8 h-8 rounded-xl bg-purple-100 text-purple-600 flex items-center justify-center ml-1.5 shrink-0">
+          <div className="mt-6 space-y-4">
+          <div className="relative flex items-center rounded-2xl bg-white border border-slate-200/90 p-2 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-100 transition-all shadow-2xs">
+            <div className="w-8 h-8 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center ml-1 shrink-0">
               <Sparkles className="w-4 h-4" />
             </div>
             <input
               type="text"
               value={queryInput}
               onChange={(e) => setQueryInput(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && handleAskGenie()}
               placeholder="Ask Genie anything about your sales data..."
               className="w-full bg-transparent px-3 py-2 text-xs text-slate-800 placeholder-slate-400 outline-none font-medium"
             />
@@ -84,23 +118,41 @@ export function HomeView({
                 <Mic className="w-4 h-4" />
               </button>
               <button
-                onClick={() => onNavigate('workspace')}
-                className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold rounded-xl transition-all flex items-center gap-1.5 shadow-sm cursor-pointer"
-              >
-                <span>Ask Genie</span>
-                <Zap className="w-3.5 h-3.5 fill-current" />
+                onClick={handleAskGenie}
+                disabled={isLoading}
+                className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-50"
+                >
+                <span>{isLoading ? 'Thinking...' : 'Ask Genie'}</span>
+                <Send className="w-3.5 h-3.5" />
               </button>
             </div>
           </div>
 
+          {/* Genie Answer Result Container */}
+          {activeAnswer && (
+            <div className="p-5 rounded-2xl bg-purple-50/60 border border-purple-100/80 space-y-3 animate-fadeIn">
+              <div className="flex items-center gap-2">
+                <div className="w-6 h-6 rounded-full bg-purple-600 text-white flex items-center justify-center shrink-0">
+                  <Sparkles className="w-3.5 h-3.5" />
+                </div>
+                <span className="text-xs font-bold text-purple-700">
+                  Genie · {activeAnswer.contextTag}
+                </span>
+              </div>
+              <p className="text-xs text-slate-700 font-medium leading-relaxed">
+                {displayedText}
+                {isTyping && <span className="inline-block w-1.5 h-3.5 ml-1 bg-purple-600 animate-pulse align-middle" />}
+
+              </p>
+            </div>
+          )}
+
+          {/* Suggested Prompts List */}
           <div className="flex flex-wrap gap-2 pt-1">
             {suggestedPrompts.map((prompt, idx) => (
               <button
                 key={idx}
-                onClick={() => {
-                  setQueryInput(prompt);
-                  onNavigate('workspace');
-                }}
+                onClick={() => handlePromptClick(prompt)}
                 className="text-xs bg-slate-50 hover:bg-slate-100 text-slate-600 hover:text-slate-900 px-3.5 py-1.5 rounded-full border border-slate-200 transition-all text-left cursor-pointer font-medium"
               >
                 {prompt}
@@ -174,87 +226,27 @@ export function HomeView({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* Executive Snapshot Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch">
         {executiveKpis.map((card) => {
-          const isExpanded = expandedKpiId === card.id;
-          const details = kpiDetailsMap[card.id];
+          const isExpanded = expandedKpiIds.includes(card.id);
 
           return (
-            <article
+            <KpiCard
               key={card.id}
-              onClick={() => setExpandedKpiId(isExpanded ? null : card.id)}
-              className={`bg-white rounded-2xl p-4 border transition-all cursor-pointer ${
-                isExpanded
-                  ? 'border-blue-400 ring-2 ring-blue-100 shadow-md col-span-1 sm:col-span-2'
-                  : 'border-slate-200/90 shadow-2xs hover:shadow-md hover:border-slate-300'
-              }`}
-            >
-              <div className="flex items-center justify-between mb-1.5">
-                <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">{card.title}</span>
-                <span
-                  className={`text-[10px] font-bold px-2 py-0.5 rounded ${
-                    card.conf.includes('94') || card.conf.includes('91') || card.conf.includes('92')
-                      ? 'bg-emerald-50 text-emerald-700'
-                      : 'bg-amber-50 text-amber-700'
-                  }`}
-                >
-                  {card.conf}
-                </span>
-              </div>
-
-              <div className="flex items-baseline justify-between my-1">
-                <span className="text-2xl font-black text-slate-900 tracking-tight">{card.val}</span>
-                <span className="text-xs font-extrabold text-emerald-600 flex items-center gap-0.5">▲ {card.change}</span>
-              </div>
-
-              <div className="my-2 h-6 flex items-end">
-                <svg className="w-full h-full text-emerald-500" viewBox="0 0 100 25" preserveAspectRatio="none">
-                  <path d="M 0 20 Q 20 5, 40 18 T 80 8 L 100 2" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
-                </svg>
-              </div>
-
-              {isExpanded && details && (
-                <div className="mt-3 pt-3 border-t border-slate-100 space-y-3 animate-fadeIn">
-                  <div className="flex items-start gap-2 bg-purple-50/70 p-2.5 rounded-xl border border-purple-100">
-                    <Sparkles className="w-3.5 h-3.5 text-purple-600 shrink-0 mt-0.5" />
-                    <p className="text-xs text-slate-700 font-medium leading-relaxed">{details.summary}</p>
-                  </div>
-
-                  <div className="flex items-center gap-2 pt-1">
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setQueryInput(`Explain ${card.title} performance in detail`);
-                        onNavigate('workspace');
-                      }}
-                      className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold rounded-lg transition-colors cursor-pointer"
-                    >
-                      Explain
-                    </button>
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setQueryInput(`Show 12-week trend for ${card.title}`);
-                        onNavigate('workspace');
-                      }}
-                      className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold rounded-lg transition-colors cursor-pointer"
-                    >
-                      Trend
-                    </button>
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setQueryInput(`Compare CY vs LY for ${card.title}`);
-                        onNavigate('workspace');
-                      }}
-                      className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold rounded-lg transition-colors cursor-pointer"
-                    >
-                      CY vs LY
-                    </button>
-                  </div>
-                </div>
-              )}
-            </article>
+              id={card.id}
+              title={card.title}
+              val={card.val}
+              change={card.change}
+              conf={card.conf}
+              isExpanded={isExpanded}
+              summary={kpiDetailsMap[card.id]?.summary}
+              onToggle={handleToggleCard}
+              onActionClick={(action, cardTitle) => {
+                setQueryInput(`${action} ${cardTitle} performance`);
+                onNavigate('workspace');
+              }}
+            />
           );
         })}
       </div>

@@ -84,3 +84,9 @@ export interface AIWorkspaceViewProps {
   selectedCategory?: string;
   selectedWeek?: string;
 }
+
+export interface GenieAnswerState {
+  question: string;
+  fullText: string;
+  contextTag: string;
+}

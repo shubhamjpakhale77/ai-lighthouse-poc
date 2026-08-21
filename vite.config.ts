@@ -2,7 +2,22 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
-// https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  server: {
+    proxy: {
+      '/api': {
+        target: 'https://my-fastapi-app-7474658234714615.aws.databricksapps.com',
+        changeOrigin: true,
+        // Node doesn't trust the corporate TLS-inspection proxy's root CA
+        // (unlike Windows/the browser), so it fails the handshake with
+        // SELF_SIGNED_CERT_IN_CHAIN. Disabling verification here only
+        // affects this local dev proxy hop, not the actual browser request.
+        secure: false,
+        headers: {
+          Cookie: '__Host-databricksapps=DlKmPfQjzG1mjHv6lduIfCLaat-Soi90xe1HCi5AsyJ3lhVo-09K9cHB4SuiN5xdwHfcJ2QW3yud6xZawIKMW5GbE4oMkCV74ObZ0T8bygeR1d-mjklIjelox-oTURpU_kQKS32dNMMLByK8FGH43teRDnzy8SOh_b9ggdMG8tcdiHeX2SiYSvwBTKuWYBWBthp9hoN7F21joisudJorYNiidwGxn2sTU0Aq20RTDTkcA6u65xnyL9reGjklX9QZGrmRiuKuLhbY9HgMEPLWQXK8NGv4zn3O_Y3DLwQ80qIm6MpotTqyZ76PbUuI47F615R-jZTeHeYKorBNO5y0R61OCO5tFaj2r0dGTrvIQKmGr8vumB_nuhHqL31CulGLIoVMVOnbg-wEqb3DRSduZM18jJFfwvUMs_llLEhzWHhXPqmZGyf7sCX3OK1usqTzq3GXnJo6n1IcWssa4qSFrTAc7QKRk9EFYqFVfrYJjMW38gRQVCQ3ZxTpxc8uNp8yj4lh7TeEfqSQuXsDnC4RbJb490otfjNoJDD0Hxn2WQh0QyJAFy37YF_C6aF95_CNT1maD752Ep6SQxCJHxB4A_mL1Jm5QwMiRsHPJLQptoISP-_2jMPngNeFTBJdmMLMWmE6WG0Mz-x3gPu8-DlxZYBjGbfUfSJqWuD3VKvXEk0UFrrbZx_5j6Y_C2NNYhIN7fHpkyV1ALE4tPDAHTYkuY5PY662UvZ1G65v3EBcv15-RE4CjZgt3aYWwyKQgMMh_EcF_cGIzmc-9nC756t2kw1J-tDqpB4wtM0EzDAt4QGmlfzBa5tsgkwNmtD0n0LpETo7_4sr4OU98jNE29r0Z6u7YP5l8TGZeg3eIVi0i-3Vm_JX2QUzvn87mbpGK7bgItnnHureTHjDnD0KNOdWXgzD48F44wrzv45IF2z_8-ThpnOP--jqSlzbG98QX9JelZTVX_mJ0l6Ydt4fF5c6yn6CGJ7JjO7HH8wAVeVVkaimff0c7iyMNWIf9FCDZTQgdscv5TW6DZ0WBB-QoPabNRbIqIeoDZIjTWQ5Z4VfGnuhw4gKe7B7jC29UzmtzAyxnudgDuaV9ymv85tLKfnv7AJwSuWQgxE2pqscA4SPIIrdeBDzsGclRUlY5zAKxhrXn5x1k6VarG9s0F52AXaoB_cq3U9NGvcmEeRyqSmR1GVoUtZpR2At6Vj3623_cum9bCMrCZAkF7epfm3rJ0P6I-rzK2ECRaHu7NalceoW6w3tPlgaHBMd41dBkamj2pNCkfcDKFQp7PtstrspVMAyx0vWV_RnLadsFKiJr9T8V6-adT34fcLaU8xY5nmb4ZrTFChVrzyvWTgh7DgZ8dH6o-v6HjZhdKWtMALiCoAdkmKyDWF6DPS2eQ9-6fn7e_MNH2Z7truJlSBo3db4ADlPtWzrvbqmwlPdyn0-3ak-hM-m3hwc7nuD2ZS-JNkOk7KWlWdBBoKvFfvWZpEnN5elN7PRqSJWLhg6Xy-gB5855rd8v0M_BMkpfu0SKHgxXzM32QQdmydJNXQ16VB9wPnC-6wWwjGupBMZvCVKEsMgQbwZJkrPCE7hqnaqqfQnQck0lDFRCIGa8bAH-tZChFJoPLiIyesKYMq4-J51NOgY3wv6ZG6G2QvPywq5k0Qw-KEaF3iO_KIFc2gpuitRzBFoLSiXdgrwyT_ewxLnGaUpwXCmHGGjEVM_LDjeGFbxPft_gUcYx_k55SZDuGVRgcMrPI1ZkwOcSo2pM8PYGA5PxY2ZFnJXHJSPJbFDHfQsWvvfM2k0tE7S54RXanz2_ZL6iy6Sk5NKDBmWpmtxC4aaB5oSisdne0iVsbShi7sBdGMQggUCtUZtMm-XxogV7DCHDfH4OQ30seoxvm_5-_VMmfWCm9DalLsMflBmyjglZkoeI4ofMDelyen2T8r5uiqdQOBBqm-u0lYxVck2jmIR-f6mkCBCmQeMkP4I-PrAYEuBy-XJ-dUfFXDoSZu50jdmtBBCXQ158SM932JdLsAomoPeUGIEbLylaD-KgQW2oRk9ykjijJiaaFicoOtZMEmuVKKv9gKlus2DfAhJZkDhMmNaug8F_EjExEq7fLH9PL2VXX_aIKLy7b6ddpxoIBc_s2gzUVeDu5PoceLd--vz_v9ba5KzPQ1Ilq0m--MAAl8ym2aiALWlk2p2AZtbzzMWd2CdOpWLS9LJtred3a8dWjmil762MfxrSlDeU3qlTE8A-f9onsP8ozfQs5g3A-71nGhAEm6FriaCYlBPmfi_h_rwZ3hhFpq_isMbq-tcCwLNbZNNfMQEXelNCGtc6DaxdPAwhLyvvwQxOJ6ZtFLtz8nrbUevka6wIzssnSw0DrQu9n-fkDLRsq2xcA_oSCfnCmtseVoBEuKMY_EPlPIG9KrYyNMrxUEpqwwTvcHtqZXZLG-3-0MUOptxXVa1XOifYiXoDA3nYsgajmU=|1787301074|zNBq7lQMtHpxPZGqu0478xxYjXgo3eqXOn3zceoGTT0=',
+        },
+      },
+    },
+  },
 })
